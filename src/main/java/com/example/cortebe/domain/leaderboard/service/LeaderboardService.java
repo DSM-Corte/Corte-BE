@@ -57,16 +57,13 @@ public class LeaderboardService {
     }
 
     private List<Entry> rank(Long viewerId) {
-
         // 1. 회원마다 제출 기록을 모은다
         Map<Long, Player> players = new LinkedHashMap<>();
-        Map<Long, LocalDateTime> joinedAt = new HashMap<>();
         for (var user : userRepository.findAll()) {
-            players.put(user.getId(), new Player(user.getId(), user.getNickname()));
-            joinedAt.put(user.getId(), user.getJoinedAt());
+            players.put(user.getId(), new Player(user.getId(), user.getNickname(), user.getJoinedAt()));
         }
         for (LeaderboardRow row : judgeJobRepository.findLeaderboardRows(JUDGED_VERDICTS)) {
-            Player player = players.computeIfAbsent(row.getUserId(), id -> new Player(id, row.getNickname()));
+            Player player = players.computeIfAbsent(row.getUserId(), id -> new Player(id, row.getNickname(), null));
             player.add(row);
         }
 
@@ -80,21 +77,22 @@ public class LeaderboardService {
 
         // 3. 제출 기록이 없는 회원도 순위표에 포함한다
         LocalDate today = LocalDate.now(KOREA);
-        List<Entry> ranked = new ArrayList<>();
+        List<Standing> standings = new ArrayList<>(players.size());
         for (Player player : players.values()) {
-            ranked.add(player.toEntry(today, viewerId));
+            standings.add(new Standing(player, player.score()));
         }
 
         // 4. 점수 → 가입 시각 → 회원 ID 순으로 전체 순위를 매긴다
-        ranked.sort(Comparator.comparingLong(Entry::score).reversed()
-            .thenComparing(entry -> joinedAt.get(entry.userId()), Comparator.nullsFirst(Comparator.naturalOrder()))
-            .thenComparing(Entry::userId));
-        List<Entry> withRank = new ArrayList<>();
-        for (int i = 0; i < ranked.size(); i++) {
-            withRank.add(withRank(ranked.get(i), i + 1));
+        standings.sort(Comparator.comparingLong(Standing::score).reversed()
+            .thenComparing(standing -> standing.player().joinedAt, Comparator.nullsFirst(Comparator.naturalOrder()))
+            .thenComparing(standing -> standing.player().userId));
+        List<Entry> ranked = new ArrayList<>(standings.size());
+        for (int i = 0; i < standings.size(); i++) {
+            Standing standing = standings.get(i);
+            ranked.add(standing.player().toEntry(i + 1, standing.score(), today, viewerId));
         }
 
-        return withRank;
+        return ranked;
     }
 
     public LeaderboardPageResponse list(Long viewerId, LeaderboardSearch search) {
@@ -180,25 +178,14 @@ public class LeaderboardService {
         };
     }
 
-    private Entry withRank(Entry entry, int rank) {
-        return Entry.builder()
-            .rank(rank)
-            .userId(entry.userId())
-            .nickname(entry.nickname())
-            .tier(entry.tier())
-            .score(entry.score())
-            .solvedCount(entry.solvedCount())
-            .submissionCount(entry.submissionCount())
-            .accuracy(entry.accuracy())
-            .streak(entry.streak())
-            .me(entry.me())
-            .build();
+    private record Standing(Player player, long score) {
     }
 
     // 한 회원의 제출 기록을 모으는 그릇
     private static class Player {
         private final Long userId;
         private final String nickname;
+        private final LocalDateTime joinedAt;
         private final Map<Long, Difficulty> solvedProblems = new HashMap<>();
         private final Set<LocalDate> solvedDates = new HashSet<>();
         // 문제 ID → 이미 지급된 점수
@@ -206,9 +193,10 @@ public class LeaderboardService {
         private long submissions;
         private long accepted;
 
-        Player(Long userId, String nickname) {
+        Player(Long userId, String nickname, LocalDateTime joinedAt) {
             this.userId = userId;
             this.nickname = nickname;
+            this.joinedAt = joinedAt;
         }
 
         void add(LeaderboardRow row) {
@@ -220,7 +208,7 @@ public class LeaderboardService {
             }
         }
 
-        Entry toEntry(LocalDate today, Long viewerId) {
+        long score() {
             // GET /api/users/me/tier의 score와 같은 값:
             // 지급 기록 합계 + 아직 기록이 없는 정답 문제의 현재 난이도 점수
             long score = 0;
@@ -232,7 +220,12 @@ public class LeaderboardService {
                     score += UserTierService.points(solvedProblems.get(problemId));
                 }
             }
+            return score;
+        }
+
+        Entry toEntry(int rank, long score, LocalDate today, Long viewerId) {
             return Entry.builder()
+                .rank(rank)
                 .userId(userId)
                 .nickname(nickname)
                 .tier(UserTier.fromScore(score))
