@@ -29,8 +29,9 @@ public interface WorkbookProblemRepository extends JpaRepository<WorkbookProblem
             when GOLD_5 then 10 when GOLD_4 then 11 when GOLD_3 then 12 when GOLD_2 then 13 when GOLD_1 then 14
             when PLATINUM_5 then 15 when PLATINUM_4 then 16 when PLATINUM_3 then 17 when PLATINUM_2 then 18 when PLATINUM_1 then 19
             when DIAMOND_5 then 20 when DIAMOND_4 then 21 when DIAMOND_3 then 22 when DIAMOND_2 then 23 when DIAMOND_1 then 24
-            when RUBY_5 then 25 when RUBY_4 then 26 when RUBY_3 then 27 when RUBY_2 then 28 when RUBY_1 then 29
-            else 30 end, p.id
+            when MASTER then 25
+            when RUBY_5 then 26 when RUBY_4 then 27 when RUBY_3 then 28 when RUBY_2 then 29 when RUBY_1 then 30
+            else 31 end, p.id
         """, countQuery = "select count(wp) from WorkbookProblem wp where wp.workbook.id = :workbookId")
     Page<Summary> findSummaries(Long workbookId, Pageable pageable);
 

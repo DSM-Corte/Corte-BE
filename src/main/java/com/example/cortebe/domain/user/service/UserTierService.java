@@ -64,6 +64,7 @@ public class UserTierService {
             case GOLD_5, GOLD_4, GOLD_3, GOLD_2, GOLD_1 -> 30;
             case PLATINUM_5, PLATINUM_4, PLATINUM_3, PLATINUM_2, PLATINUM_1 -> 40;
             case DIAMOND_5, DIAMOND_4, DIAMOND_3, DIAMOND_2, DIAMOND_1 -> 50;
+            case MASTER -> 65;
             case RUBY_5, RUBY_4, RUBY_3, RUBY_2, RUBY_1 -> 60;
             case UNRATED -> 0;
         };

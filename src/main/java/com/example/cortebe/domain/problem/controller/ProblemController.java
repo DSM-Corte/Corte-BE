@@ -6,6 +6,7 @@ import com.example.cortebe.domain.problem.dto.ProblemResponse;
 import com.example.cortebe.domain.problem.dto.UpdateProblemRequest;
 import com.example.cortebe.domain.problem.service.ProblemService;
 import com.example.cortebe.domain.problem.entity.DifficultyTier;
+import com.example.cortebe.domain.problem.entity.Difficulty;
 import com.example.cortebe.domain.problem.entity.SolveStatus;
 import com.example.cortebe.global.error.exception.InvalidInputException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -48,10 +49,14 @@ public class ProblemController {
                                     @RequestParam(required = false) String category,
                                     @RequestParam(required = false) String tag,
                                     @RequestParam(required = false) String difficultyTier,
+                                    @RequestParam(required = false) String difficultyMin,
+                                    @RequestParam(required = false) String difficultyMax,
                                     @RequestParam(required = false) String solveStatus,
                                     @AuthenticationPrincipal Long userId) {
         return problemService.list(page, size, category, tag,
             parseFilter(difficultyTier, DifficultyTier.class, null),
+            parseFilter(difficultyMin, Difficulty.class, null),
+            parseFilter(difficultyMax, Difficulty.class, null),
             parseFilter(solveStatus, SolveStatus.class, SolveStatus.ALL), userId);
     }
 
