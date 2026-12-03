@@ -10,11 +10,11 @@ import org.springframework.stereotype.Service;
 public class AiReviewService {
 
     private final AiReviewStore store;
-    private final ClaudeReviewer reviewer;
+    private final GeminiReviewer reviewer;
 
     public AiReviewResponse create(Long userId, Long submissionId) {
-        ClaudeReviewer.Source source = store.loadSource(userId, submissionId);
-        ClaudeReviewer.Result result = reviewer.review(source);
+        GeminiReviewer.Source source = store.loadSource(userId, submissionId);
+        GeminiReviewer.Result result = reviewer.review(source);
         return store.save(userId, submissionId, result);
     }
 
