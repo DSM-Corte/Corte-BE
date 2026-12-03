@@ -11,7 +11,7 @@
   - 쿼리
     - `page`: 0부터, 기본 0 / `size`: 1~100, 기본 20
     - `keyword`: 닉네임 부분 일치, 대소문자 무시. 비거나 공백뿐이면 조건 없음
-    - `minTier`, `maxTier`: #74의 `UserTier` 이름(`BRONZE_3`~`DIAMOND_1`). 없으면 조건 없음
+    - `minTier`, `maxTier`: `UserTier` 이름(`BRONZE_3`~`MASTER`). 없으면 조건 없음
     - `minSolved`, `maxSolved`: 0 이상 정수. 없으면 조건 없음
     - `sort`: `RANK`·`SCORE`·`SOLVED`·`ACCURACY`·`STREAK`, 기본 `RANK`
     - `direction`: `ASC`·`DESC`. 없으면 `RANK`는 `ASC`, 나머지는 `DESC`
@@ -26,7 +26,7 @@
     }
     ```
 - 데이터: 새 테이블·컬럼 없음. `judge_jobs`, `problems`, `users`, `problem_rewards`(#74)를 읽기만 한다. 스키마 영향 없음
-  - 티어는 #74의 `UserTier`(15단계)와 `UserTier.fromScore`를 그대로 쓴다
+  - 티어는 `UserTier`(16단계)와 `UserTier.fromScore`를 그대로 쓴다
 - 규칙
   - 집계 대상 제출: 회원 제출(`submission = true`) 중 판정이 채점 완료 7종
     (`ACCEPTED`, `WRONG_ANSWER`, `COMPILE_ERROR`, `RUNTIME_ERROR`, `TIME_LIMIT`, `MEMORY_LIMIT`, `OUTPUT_LIMIT`). 내 통계(#57)와 같다

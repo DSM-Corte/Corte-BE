@@ -10,7 +10,8 @@ public enum UserTier {
     SILVER_3(100), SILVER_2(160), SILVER_1(220),
     GOLD_3(300), GOLD_2(400), GOLD_1(500),
     PLATINUM_3(600), PLATINUM_2(730), PLATINUM_1(860),
-    DIAMOND_3(1000), DIAMOND_2(1200), DIAMOND_1(1400);
+    DIAMOND_3(1000), DIAMOND_2(1200), DIAMOND_1(1400),
+    MASTER(1600);
 
     private final long minimumScore;
 
@@ -26,6 +27,6 @@ public enum UserTier {
     }
 
     public UserTier next() {
-        return this == DIAMOND_1 ? null : values()[ordinal() + 1];
+        return this == MASTER ? null : values()[ordinal() + 1];
     }
 }
