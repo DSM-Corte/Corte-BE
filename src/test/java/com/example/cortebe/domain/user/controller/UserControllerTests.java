@@ -157,7 +157,7 @@ class UserControllerTests {
             .andExpect(jsonPath("$.verdicts.ACCEPTED").value(1))
             .andExpect(jsonPath("$.verdicts.WRONG_ANSWER").value(0))
             .andExpect(jsonPath("$.languages[0].name").value("PYTHON"))
-            .andExpect(jsonPath("$.difficulties.length()").value(31))
+            .andExpect(jsonPath("$.difficulties.length()").value(32))
             .andExpect(jsonPath("$.tags").isEmpty())
             .andExpect(jsonPath("$.categories[0].name").value("구현"))
             .andExpect(jsonPath("$.hardestProblem").value(nullValue()));
@@ -209,7 +209,7 @@ class UserControllerTests {
             .andExpect(jsonPath("$.stats.submissionCount").value(1))
             .andExpect(jsonPath("$.stats.accuracy").value(100.0))
             .andExpect(jsonPath("$.stats.languages[0].name").value("PYTHON"))
-            .andExpect(jsonPath("$.stats.difficulties.length()").value(31))
+            .andExpect(jsonPath("$.stats.difficulties.length()").value(32))
             .andExpect(jsonPath("$.stats.categoryDifficulties").doesNotExist());
     }
 

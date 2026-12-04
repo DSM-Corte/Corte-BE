@@ -50,7 +50,7 @@ class WorkbookProblemRepositoryTests {
         var result = links.findSummaries(workbook.getId(), PageRequest.of(0, 100));
         // then
         assertThat(result.getContent()).extracting(WorkbookProblemRepository.Summary::getId).containsExactlyElementsOf(expected);
-        assertThat(result.getTotalElements()).isEqualTo(31);
+        assertThat(result.getTotalElements()).isEqualTo(32);
     }
 
     @Test

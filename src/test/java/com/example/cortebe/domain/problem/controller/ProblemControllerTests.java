@@ -96,19 +96,44 @@ class ProblemControllerTests {
     private JudgeJobRepository filterJobs;
 
     @Test
+    void 난이도_범위를_양끝을_포함하여_조회하고_잘못된_범위를_거부한다() throws Exception {
+        // given
+        for (Difficulty difficulty : Difficulty.values()) {
+            filterProblem(difficulty, "구현", Set.of());
+        }
+        // when & then
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "BRONZE_2").param("difficultyMax", "SILVER_4"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(4));
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "MASTER").param("difficultyMax", "MASTER"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].difficulty").value("MASTER"));
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "MASTER"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].difficulty").value("MASTER"));
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "DIAMOND_1").param("difficultyMax", "MASTER"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2))
+            .andExpect(jsonPath("$.content[0].difficulty").value("MASTER"))
+            .andExpect(jsonPath("$.content[1].difficulty").value("DIAMOND_1"));
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "SILVER_4").param("difficultyMax", "BRONZE_2"))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "INVALID"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void 등급별_다섯_단계와_미지정을_공개_조회한다() throws Exception {
         // given
         for (Difficulty difficulty : Difficulty.values()) {
             filterProblem(difficulty, "구현", Set.of("배열"));
         }
         // when & then
-        for (String tier : new String[]{"BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "RUBY", "UNRATED"}) {
+        for (String tier : new String[]{"BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "RUBY", "UNRATED"}) {
             mockMvc.perform(get("/api/problems").param("difficultyTier", tier))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(tier.equals("UNRATED") ? 1 : 5));
+                .andExpect(jsonPath("$.totalElements").value(Set.of("UNRATED", "MASTER").contains(tier) ? 1 : 5));
         }
         mockMvc.perform(get("/api/problems"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(31));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(32));
     }
 
     @Test

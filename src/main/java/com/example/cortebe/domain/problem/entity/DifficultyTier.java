@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public enum DifficultyTier {
-    UNRATED, BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, RUBY;
+    UNRATED, BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, RUBY, MASTER;
 
     public List<Difficulty> difficulties() {
         return Arrays.stream(Difficulty.values())

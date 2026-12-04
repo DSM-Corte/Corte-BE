@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -71,6 +72,25 @@ public class ProblemService {
     @Transactional(readOnly = true)
     public ProblemPageResponse list(int page, int size, String category, String tag,
                                     DifficultyTier difficultyTier, SolveStatus solveStatus, Long userId) {
+        return list(page, size, category, tag, difficultyTier, null, null, solveStatus, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public ProblemPageResponse list(int page, int size, String category, String tag,
+                                    DifficultyTier difficultyTier, Difficulty difficultyMin, Difficulty difficultyMax,
+                                    SolveStatus solveStatus, Long userId) {
+        List<Difficulty> difficulties = Arrays.asList(Difficulty.values());
+        boolean hasRange = difficultyMin != null || difficultyMax != null;
+        if (hasRange) {
+            int start = difficultyMin == null ? 0 : difficultyMin.ordinal();
+            int end = difficultyMax == null ? Difficulty.MASTER.ordinal() : difficultyMax.ordinal();
+            if (difficultyTier != null || start > end) {
+                throw new InvalidInputException();
+            }
+            difficulties = difficulties.subList(start, end + 1);
+        } else if (difficultyTier != null) {
+            difficulties = difficultyTier.difficulties();
+        }
         if (page < 0 || size < 1 || size > 100
             || (category != null && (category.isBlank() || category.length() > 50))) {
             throw new InvalidInputException();
@@ -86,10 +106,10 @@ public class ProblemService {
         }
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
         Page<ProblemRepository.Summary> problems;
-        if (difficultyTier != null || solveStatus != SolveStatus.ALL) {
+        if (difficultyTier != null || hasRange || solveStatus != SolveStatus.ALL) {
             Boolean solved = solveStatus == SolveStatus.ALL ? null : solveStatus == SolveStatus.SOLVED;
             problems = problemRepository.findFiltered(category, tag == null ? null : tag.strip(),
-                difficultyTier == null ? Arrays.asList(Difficulty.values()) : difficultyTier.difficulties(),
+                difficulties,
                 solved, userId, pageRequest);
         } else if (tag != null) {
             problems = problemRepository.findAllByTag(category, tag.strip(), pageRequest);

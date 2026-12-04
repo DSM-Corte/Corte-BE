@@ -24,7 +24,8 @@ class UserTierTests {
         "859, PLATINUM_2", "860, PLATINUM_1", "861, PLATINUM_1",
         "999, PLATINUM_1", "1000, DIAMOND_3", "1001, DIAMOND_3",
         "1199, DIAMOND_3", "1200, DIAMOND_2", "1201, DIAMOND_2",
-        "1399, DIAMOND_2", "1400, DIAMOND_1", "1401, DIAMOND_1"
+        "1399, DIAMOND_2", "1400, DIAMOND_1", "1401, DIAMOND_1",
+        "1599, DIAMOND_1", "1600, MASTER", "1601, MASTER"
     })
     void 승급_기준_직전과_정확한_기준과_직후를_구분한다(long score, UserTier expected) {
         // when & then
@@ -34,8 +35,10 @@ class UserTierTests {
     @Test
     void 최고_단계_이후에도_점수_범위를_유지한다() {
         // when & then
-        assertThat(UserTier.fromScore(Long.MAX_VALUE)).isEqualTo(UserTier.DIAMOND_1);
-        assertThat(UserTierResponse.from(1400).nextTier()).isNull();
+        assertThat(UserTier.fromScore(Long.MAX_VALUE)).isEqualTo(UserTier.MASTER);
+        assertThat(UserTierResponse.from(1599).nextTier()).isEqualTo(UserTier.MASTER);
+        assertThat(UserTierResponse.from(1599).pointsToNextTier()).isEqualTo(1);
+        assertThat(UserTierResponse.from(1600).nextTier()).isNull();
         assertThat(UserTierResponse.from(Long.MAX_VALUE).pointsToNextTier()).isZero();
     }
 }

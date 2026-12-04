@@ -83,7 +83,7 @@ class UserStatsServiceTests {
         assertThat(stats.submissionCount()).isZero();
         assertThat(stats.accuracy()).isEqualTo(0.0);
         assertThat(stats.verdicts()).hasSize(7).allSatisfy((verdict, count) -> assertThat(count).isZero());
-        assertThat(stats.difficulties()).hasSize(31).allSatisfy(d -> assertThat(d.solvedCount()).isZero());
+        assertThat(stats.difficulties()).hasSize(32).allSatisfy(d -> assertThat(d.solvedCount()).isZero());
         assertThat(stats.languages()).isEmpty();
         assertThat(stats.tags()).isEmpty();
         assertThat(stats.categories()).isEmpty();
@@ -155,7 +155,7 @@ class UserStatsServiceTests {
         UserStatsResponse stats = userStatsService.getMyStats(1L);
 
         // then
-        assertThat(stats.difficulties()).hasSize(31);
+        assertThat(stats.difficulties()).hasSize(32);
         assertThat(stats.difficulties().getFirst().difficulty()).isEqualTo(Difficulty.BRONZE_5);
         assertThat(stats.difficulties()).filteredOn(d -> d.solvedCount() > 0)
             .extracting(DifficultyCount::difficulty, DifficultyCount::solvedCount)
