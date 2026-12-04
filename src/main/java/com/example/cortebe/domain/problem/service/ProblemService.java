@@ -83,7 +83,7 @@ public class ProblemService {
         boolean hasRange = difficultyMin != null || difficultyMax != null;
         if (hasRange) {
             int start = difficultyMin == null ? 0 : difficultyMin.ordinal();
-            int end = difficultyMax == null ? difficulties.size() - 1 : difficultyMax.ordinal();
+            int end = difficultyMax == null ? Difficulty.MASTER.ordinal() : difficultyMax.ordinal();
             if (difficultyTier != null || start > end) {
                 throw new InvalidInputException();
             }

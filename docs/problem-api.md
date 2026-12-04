@@ -90,7 +90,7 @@
 `GET /api/problems?difficultyTier=BRONZE&solveStatus=UNSOLVED&page=0&size=20`
 
 - `difficultyTier`: 생략하면 전체. `UNRATED`, `BRONZE`, `SILVER`, `GOLD`, `PLATINUM`, `DIAMOND`, `RUBY`, `MASTER`. 마스터는 번호 없는 단일 난이도이며, 번호가 있는 등급은 5~1단계를 모두 포함한다.
-- `difficultyMin`, `difficultyMax`: 양끝을 포함하는 난이도 범위(예: `BRONZE_2`부터 `SILVER_4`까지). 한쪽을 생략하면 해당 방향의 끝까지 포함한다. 다이아 1 다음은 마스터이며, 기존 루비와 미지정(`UNRATED`)은 마스터 뒤에 남겨 둔다. 문제 목록은 최대 난이도를 마스터로 지정한다. 잘못된 값, 역순 범위, `difficultyTier`와의 동시 사용은 400(`C001`)이다.
+- `difficultyMin`, `difficultyMax`: 양끝을 포함하는 난이도 범위(예: `BRONZE_2`부터 `SILVER_4`까지). 범위 검색에서 하한을 생략하면 `BRONZE_5`, 상한을 생략하면 `MASTER`까지 포함한다. 다이아 1 다음은 마스터이며, 기존 루비와 미지정(`UNRATED`)은 마스터 뒤에 남겨 둔다. 잘못된 값, 역순 범위, `difficultyTier`와의 동시 사용은 400(`C001`)이다.
 - `solveStatus`: 생략 또는 `ALL`은 전체, `SOLVED`는 해결함, `UNSOLVED`는 미해결이다.
 - 해결함은 로그인한 회원의 정식 제출 중 `ACCEPTED`가 한 번 이상 있는 문제다. 중복 정답도 한 문제로 센다. 직접 실행·비회원·다른 회원 기록은 제외한다.
 - 미해결에는 미제출 문제와 정답 없이 시도한 문제가 모두 포함된다.

@@ -107,6 +107,9 @@ class ProblemControllerTests {
         mockMvc.perform(get("/api/problems").param("difficultyMin", "MASTER").param("difficultyMax", "MASTER"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
             .andExpect(jsonPath("$.content[0].difficulty").value("MASTER"));
+        mockMvc.perform(get("/api/problems").param("difficultyMin", "MASTER"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].difficulty").value("MASTER"));
         mockMvc.perform(get("/api/problems").param("difficultyMin", "DIAMOND_1").param("difficultyMax", "MASTER"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2))
             .andExpect(jsonPath("$.content[0].difficulty").value("MASTER"))
