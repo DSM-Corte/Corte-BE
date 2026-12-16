@@ -19,4 +19,12 @@ public class CreatePostRequest {
     @NotBlank
     @Size(max = 20000)
     private String content;
+
+    private String type;
+
+    private Long problemId;
+
+    public CreatePostRequest(String title, String content) {
+        this(title, content, "general", null);
+    }
 }

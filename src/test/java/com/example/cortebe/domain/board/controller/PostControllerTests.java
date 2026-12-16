@@ -3,6 +3,7 @@ package com.example.cortebe.domain.board.controller;
 import com.example.cortebe.domain.user.entity.User;
 import com.example.cortebe.domain.user.repository.UserRepository;
 import com.example.cortebe.global.security.jwt.JwtProvider;
+import com.example.cortebe.global.security.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +57,32 @@ class PostControllerTests {
 
     private String bearer(User user) {
         return "Bearer " + jwtProvider.createAccessToken(user.getId());
+    }
+
+    @Test
+    void memberCannotCreateNotice() throws Exception {
+        mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, authorToken)
+                .contentType(MediaType.APPLICATION_JSON).content(CREATE_REQUEST.replace("{", "{\"type\":\"notice\",")))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("B005"));
+    }
+
+    @Test
+    void adminNoticeIsSeparatedFromGeneralPosts() throws Exception {
+        String admin = "Bearer " + jwtProvider.createAccessToken(authorId, Role.ADMIN);
+        mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content(CREATE_REQUEST.replace("{", "{\"type\":\"notice\",")))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.type").value("notice"));
+        mockMvc.perform(get("/api/posts?type=general").header(HttpHeaders.AUTHORIZATION, authorToken))
+            .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/api/posts?type=notice").header(HttpHeaders.AUTHORIZATION, authorToken))
+            .andExpect(jsonPath("$.content[0].type").value("notice"));
+    }
+
+    @Test
+    void problemPostRequiresProblem() throws Exception {
+        mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, authorToken)
+                .contentType(MediaType.APPLICATION_JSON).content(CREATE_REQUEST.replace("{", "{\"type\":\"problem\",")))
+            .andExpect(status().isBadRequest());
     }
 
     @Test

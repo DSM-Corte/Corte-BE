@@ -41,6 +41,15 @@ public class Post {
     @Column(nullable = false, columnDefinition = "MEDIUMTEXT")
     private String content;
 
+    @Column(name = "post_type", length = 16)
+    private String type;
+
+    private Long problemId;
+
+    public String getType() {
+        return type == null ? "general" : type;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
     private User author;
@@ -54,10 +63,12 @@ public class Post {
     private LocalDateTime updatedAt;
 
     @Builder
-    public Post(String title, String content, User author) {
+    public Post(String title, String content, User author, String type, Long problemId) {
         this.title = title;
         this.content = content;
         this.author = author;
+        this.type = type;
+        this.problemId = problemId;
     }
 
     public boolean isWrittenBy(Long userId) {
