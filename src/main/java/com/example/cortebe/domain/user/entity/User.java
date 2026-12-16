@@ -1,5 +1,6 @@
 package com.example.cortebe.domain.user.entity;
 
+import com.example.cortebe.global.security.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -51,6 +52,11 @@ public class User {
     @Column(length = 20)
     private ThemeColor themeColor;
 
+    // 비어 있으면 지정한 적 없는 회원이고, USER는 관리자 권한을 뺀 회원이다
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Role role;
+
     // 기존 회원 행이 있어 빈 값을 허용한다. 세 값이 모두 있어야 GitHub 연동으로 본다
     private Long githubInstallationId;
 
@@ -78,6 +84,10 @@ public class User {
         if (themeColor != null) {
             this.themeColor = themeColor;
         }
+    }
+
+    public void changeRole(Role role) {
+        this.role = role;
     }
 
     public void linkGithub(long installationId, String owner, String repo) {
