@@ -47,6 +47,7 @@ class AdminUserControllerTests {
     void setUp() {
         fixed = saveUser("fixed");
         admin = saveUser("admin");
+        admin.changeRole(Role.ADMIN);
         member = saveUser("member");
     }
 
@@ -153,6 +154,17 @@ class AdminUserControllerTests {
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("C001"));
+    }
+
+    @Test
+    void 관리자로_지정된_적_없는_회원은_ADMIN_토큰이_있어도_권한을_줄_수_없다() throws Exception {
+        // given: ADMIN_EMAILS에서 빠진 뒤 토큰만 남은 회원
+        User former = saveUser("former");
+
+        // when & then
+        changeRole(former, member.getId(), "ADMIN")
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("A004"));
     }
 
     private ResultActions changeRole(User caller, Long targetId, String role) throws Exception {

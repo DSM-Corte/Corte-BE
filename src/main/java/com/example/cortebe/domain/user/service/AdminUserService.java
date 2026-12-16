@@ -47,7 +47,7 @@ public class AdminUserService {
         userRepository.findLockedById(Math.min(callerId, targetId));
         userRepository.findLockedById(Math.max(callerId, targetId));
         User caller = userRepository.findById(callerId).orElseThrow(ForbiddenException::new);
-        if (caller.getRole() == Role.USER && !adminProperties.isAdmin(caller.getEmail())) {
+        if (caller.getRole() != Role.ADMIN && !adminProperties.isAdmin(caller.getEmail())) {
             throw new ForbiddenException();
         }
 
