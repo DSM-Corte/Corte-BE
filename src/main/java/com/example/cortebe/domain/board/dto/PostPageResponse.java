@@ -10,6 +10,6 @@ public record PostPageResponse(
     long totalElements,
     int totalPages
 ) {
-    public record Summary(Long id, String title, String author, LocalDateTime createdAt) {
+    public record Summary(Long id, String title, String author, String type, Long problemId, LocalDateTime createdAt) {
     }
 }

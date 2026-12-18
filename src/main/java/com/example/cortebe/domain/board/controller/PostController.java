@@ -5,6 +5,7 @@ import com.example.cortebe.domain.board.dto.PostPageResponse;
 import com.example.cortebe.domain.board.dto.PostResponse;
 import com.example.cortebe.domain.board.dto.UpdatePostRequest;
 import com.example.cortebe.domain.board.service.PostService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,8 +31,9 @@ public class PostController {
 
     @PostMapping
     public ResponseEntity<PostResponse> create(@AuthenticationPrincipal Long userId,
-                                               @Valid @RequestBody CreatePostRequest request) {
-        PostResponse response = postService.create(userId, request);
+                                               @Valid @RequestBody CreatePostRequest request,
+                                               HttpServletRequest httpRequest) {
+        PostResponse response = postService.create(userId, request, httpRequest.isUserInRole("ADMIN"));
         return ResponseEntity.created(URI.create("/api/posts/" + response.id())).body(response);
     }
 
@@ -42,8 +44,10 @@ public class PostController {
 
     @GetMapping
     public PostPageResponse list(@RequestParam(defaultValue = "0") int page,
-                                 @RequestParam(defaultValue = "20") int size) {
-        return postService.list(page, size);
+                                 @RequestParam(defaultValue = "20") int size,
+                                 @RequestParam(required = false) String type,
+                                 @RequestParam(required = false) Long problemId) {
+        return postService.list(page, size, type, problemId);
     }
 
     @PatchMapping("/{id}")

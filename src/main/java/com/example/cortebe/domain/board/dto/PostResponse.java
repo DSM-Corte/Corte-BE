@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 public record PostResponse(
     Long id,
     String title,
+    String type,
+    Long problemId,
     String content,
     String author,
     Long authorId,
@@ -19,6 +21,8 @@ public record PostResponse(
         return PostResponse.builder()
             .id(post.getId())
             .title(post.getTitle())
+            .type(post.getType().getValue())
+            .problemId(post.getProblemId())
             .content(post.getContent())
             .author(post.getAuthor().getNickname())
             .authorId(post.getAuthor().getId())
