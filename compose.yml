@@ -24,6 +24,7 @@ services:
       DB_PASSWORD: corte
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       JUDGE0_URL: http://judge0-server:2358
       JUDGE_ENABLED: ${JUDGE_ENABLED:-true}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
