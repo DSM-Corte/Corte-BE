@@ -1,10 +1,12 @@
 package com.example.cortebe.global.config;
 
+import com.example.cortebe.domain.user.service.AdminUserService;
 import com.example.cortebe.global.error.exception.CorteException;
 import com.example.cortebe.global.security.exception.AuthErrorCode;
 import com.example.cortebe.global.security.exception.ForbiddenException;
 import com.example.cortebe.global.security.jwt.JwtAuthenticationFilter;
 import com.example.cortebe.global.security.jwt.JwtProvider;
+import com.example.cortebe.global.security.jwt.RevokedAdminFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +30,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtProvider jwtProvider;
+    private final AdminUserService adminUserService;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -54,6 +57,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/users/me/github").hasRole("ADMIN")
                 // 다른 계정의 설치 ID를 저장해 그 레포에 쓰는 것을 막으려고 관리자만 허용한다
                 .requestMatchers(HttpMethod.PUT, "/api/users/me/github").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .exceptionHandling(exception -> exception
                 .authenticationEntryPoint((request, response, e) -> {
@@ -64,6 +68,7 @@ public class SecurityConfig {
                     throw new ForbiddenException();
                 }))
             .addFilterBefore(new JwtAuthenticationFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new RevokedAdminFilter(adminUserService), UsernamePasswordAuthenticationFilter.class)
             .build();
     }
 

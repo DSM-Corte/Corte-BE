@@ -1,6 +1,7 @@
 package com.example.cortebe.domain.user.repository;
 
 import com.example.cortebe.domain.user.entity.User;
+import com.example.cortebe.global.security.Role;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -17,4 +18,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    boolean existsByIdAndRole(Long id, Role role);
 }
