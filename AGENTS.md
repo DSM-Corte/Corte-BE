@@ -37,7 +37,7 @@ global/
 ```
 
 - 설정: `src/main/resources/application.yml`. 값은 `${ENV:기본값}`으로 환경 변수에서 받는다. 필수 값은 `JWT_SECRET`(Base64). 토큰 만료는 `JWT_ACCESS_EXPIRATION`(기본 30m), 로그인 상태 유지는 `JWT_REMEMBER_EXPIRATION`(기본 7d).
-  GitHub App은 `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY`(PKCS#8), Swagger는 `SWAGGER_ENABLED`, 관리자 이메일은 `ADMIN_EMAILS`(쉼표 구분).
+  GitHub App은 `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY`(PKCS#8), Swagger는 `SWAGGER_ENABLED`, 관리자 이메일은 `ADMIN_EMAILS`(쉼표 구분), 브라우저에서 부를 수 있는 프론트 출처는 `CORS_ALLOWED_ORIGINS`(쉼표 구분, `https://*.example.dev` 패턴 가능, 비우면 CORS 없음).
 - 테스트 설정은 `src/test/resources/application.yml`(H2). 실행: `compose.yml`(MySQL + app), `Dockerfile`.
 
 ### 주요 도메인
