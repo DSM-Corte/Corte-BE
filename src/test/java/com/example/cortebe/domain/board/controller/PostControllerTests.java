@@ -1,5 +1,10 @@
 package com.example.cortebe.domain.board.controller;
 
+import com.example.cortebe.domain.board.entity.Post;
+import com.example.cortebe.domain.board.repository.PostRepository;
+import com.example.cortebe.domain.problem.entity.Difficulty;
+import com.example.cortebe.domain.problem.entity.Problem;
+import com.example.cortebe.domain.problem.repository.ProblemRepository;
 import com.example.cortebe.domain.user.entity.User;
 import com.example.cortebe.domain.user.repository.UserRepository;
 import com.example.cortebe.global.security.jwt.JwtProvider;
@@ -12,7 +17,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,6 +51,12 @@ class PostControllerTests {
     @Autowired
     private JwtProvider jwtProvider;
 
+    @Autowired
+    private ProblemRepository problemRepository;
+
+    @Autowired
+    private PostRepository postRepository;
+
     private Long authorId;
     private String authorToken;
     private String otherToken;
@@ -59,31 +73,143 @@ class PostControllerTests {
         return "Bearer " + jwtProvider.createAccessToken(user.getId());
     }
 
-    @Test
-    void memberCannotCreateNotice() throws Exception {
-        mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, authorToken)
-                .contentType(MediaType.APPLICATION_JSON).content(CREATE_REQUEST.replace("{", "{\"type\":\"notice\",")))
-            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("B005"));
+    private Long 문제를_저장한다(String title) {
+        return problemRepository.saveAndFlush(Problem.builder()
+            .title(title).description("게시글 연결 테스트").difficulty(Difficulty.BRONZE_5)
+            .category("구현").tags(Set.of()).memoryLimitMb(256).timeLimitMs(1000).build()).getId();
+    }
+
+    private ResultActions 작성한다(String token, String type, Long problemId) throws Exception {
+        String body = """
+            {"title":"제목","content":"본문","type":"%s","problemId":%s}
+            """.formatted(type, problemId);
+        return mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, token)
+            .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     @Test
-    void adminNoticeIsSeparatedFromGeneralPosts() throws Exception {
+    void 일반_회원은_공지를_작성할_수_없다() throws Exception {
+        // given, when
+        var result = 작성한다(authorToken, "notice", null);
+
+        // then
+        result.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("B005"));
+    }
+
+    @Test
+    void 관리자_공지는_일반_글과_구분된다() throws Exception {
+        // given
         String admin = "Bearer " + jwtProvider.createAccessToken(authorId, Role.ADMIN);
-        mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, admin)
-                .contentType(MediaType.APPLICATION_JSON).content(CREATE_REQUEST.replace("{", "{\"type\":\"notice\",")))
-            .andExpect(status().isCreated()).andExpect(jsonPath("$.type").value("notice"));
+
+        // when
+        var result = 작성한다(admin, "notice", null);
+
+        // then
+        result.andExpect(status().isCreated()).andExpect(jsonPath("$.type").value("notice"));
         mockMvc.perform(get("/api/posts?type=general").header(HttpHeaders.AUTHORIZATION, authorToken))
-            .andExpect(jsonPath("$.totalElements").value(0));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
         mockMvc.perform(get("/api/posts?type=notice").header(HttpHeaders.AUTHORIZATION, authorToken))
-            .andExpect(jsonPath("$.content[0].type").value("notice"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].type").value("notice"));
     }
 
     @Test
-    void problemPostRequiresProblem() throws Exception {
-        mockMvc.perform(post("/api/posts").header(HttpHeaders.AUTHORIZATION, authorToken)
-                .contentType(MediaType.APPLICATION_JSON).content(CREATE_REQUEST.replace("{", "{\"type\":\"problem\",")))
-            .andExpect(status().isBadRequest());
+    void 문제_글은_문제_번호가_필수다() throws Exception {
+        // given, when
+        var result = 작성한다(authorToken, "problem", null);
+
+        // then
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
     }
+
+    @Test
+    void 존재하는_문제에_글을_연결하고_상세에서_조회한다() throws Exception {
+        // given
+        Long id = 문제를_저장한다("연결");
+
+        // when
+        var result = 작성한다(authorToken, "problem", id);
+
+        // then
+        String uri = result.andExpect(status().isCreated())
+            .andExpect(jsonPath("$.type").value("problem")).andExpect(jsonPath("$.problemId").value(id))
+            .andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
+        mockMvc.perform(get(uri).header(HttpHeaders.AUTHORIZATION, authorToken))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.type").value("problem"))
+            .andExpect(jsonPath("$.problemId").value(id));
+    }
+
+    @Test
+    void 문제_번호로_필터링한_후_페이지를_나눈다() throws Exception {
+        // given
+        Long id = 문제를_저장한다("첫 문제");
+        작성한다(authorToken, "problem", id).andExpect(status().isCreated());
+        작성한다(authorToken, "problem", 문제를_저장한다("다른 문제")).andExpect(status().isCreated());
+
+        // when
+        var result = mockMvc.perform(get("/api/posts?problemId={id}&size=1", id)
+            .header(HttpHeaders.AUTHORIZATION, authorToken));
+
+        // then
+        result.andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].problemId").value(id))
+            .andExpect(jsonPath("$.content[0].type").value("problem"));
+    }
+
+    @Test
+    void 없는_문제에는_글을_연결할_수_없다() throws Exception {
+        // given, when
+        var result = 작성한다(authorToken, "problem", Long.MAX_VALUE);
+
+        // then
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
+    }
+
+    @Test
+    void 일반_글에는_문제_번호를_붙일_수_없다() throws Exception {
+        // given
+        Long id = 문제를_저장한다("일반 글");
+
+        // when
+        var result = 작성한다(authorToken, "general", id);
+
+        // then
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
+    }
+
+    @Test
+    void 잘못된_유형으로_작성할_수_없다() throws Exception {
+        // given, when
+        var result = 작성한다(authorToken, "unknown", null);
+
+        // then
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
+    }
+
+    @Test
+    void 잘못된_유형으로_목록을_조회할_수_없다() throws Exception {
+        // given, when
+        var result = mockMvc.perform(get("/api/posts?type=unknown").header(HttpHeaders.AUTHORIZATION, authorToken));
+
+        // then
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
+    }
+
+    @Test
+    void 유형이_없는_기존_글은_일반_글로_조회된다() throws Exception {
+        // given
+        Long id = postRepository.saveAndFlush(Post.builder().title("기존 글").content("본문")
+            .author(userRepository.getReferenceById(authorId)).build()).getId();
+
+        // when
+        var result = mockMvc.perform(get("/api/posts?type=general").header(HttpHeaders.AUTHORIZATION, authorToken));
+
+        // then
+        result.andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(id))
+            .andExpect(jsonPath("$.content[0].type").value("general"));
+        mockMvc.perform(get("/api/posts/{id}", id).header(HttpHeaders.AUTHORIZATION, authorToken))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.type").value("general"));
+    }
+
 
     @Test
     void createGetPatchListDeleteLifecycle() throws Exception {

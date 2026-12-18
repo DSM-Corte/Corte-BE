@@ -21,7 +21,7 @@ public record PostResponse(
         return PostResponse.builder()
             .id(post.getId())
             .title(post.getTitle())
-            .type(post.getType())
+            .type(post.getType().getValue())
             .problemId(post.getProblemId())
             .content(post.getContent())
             .author(post.getAuthor().getNickname())

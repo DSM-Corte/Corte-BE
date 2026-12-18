@@ -5,6 +5,7 @@ import com.example.cortebe.domain.board.dto.PostPageResponse;
 import com.example.cortebe.domain.board.dto.PostResponse;
 import com.example.cortebe.domain.board.dto.UpdatePostRequest;
 import com.example.cortebe.domain.board.entity.Post;
+import com.example.cortebe.domain.board.entity.PostType;
 import com.example.cortebe.domain.board.exception.BoardErrorCode;
 import com.example.cortebe.domain.problem.repository.ProblemRepository;
 import com.example.cortebe.domain.board.exception.PostForbiddenException;
@@ -40,13 +41,12 @@ public class PostService {
 
     @Transactional
     public PostResponse create(Long userId, CreatePostRequest request, boolean admin) {
-        String type = request.getType() == null ? "general" : request.getType();
-        validateType(type);
-        if ("notice".equals(type) && !admin) {
+        PostType type = request.getType() == null ? PostType.GENERAL : PostType.parse(request.getType());
+        if (type == PostType.NOTICE && !admin) {
             throw new CorteException(BoardErrorCode.NOTICE_FORBIDDEN);
         }
         Long problemId = request.getProblemId();
-        if ("problem".equals(type) != (problemId != null)
+        if ((type == PostType.PROBLEM) != (problemId != null)
             || (problemId != null && !problemRepository.existsById(problemId))) {
             throw new CorteException(GlobalErrorCode.INVALID_INPUT);
         }
@@ -70,24 +70,17 @@ public class PostService {
         return list(page, size, null, null);
     }
 
-    private void validateType(String type) {
-        if (!"general".equals(type) && !"notice".equals(type) && !"problem".equals(type)) {
-            throw new CorteException(GlobalErrorCode.INVALID_INPUT);
-        }
-    }
-
     public PostPageResponse list(int page, int size, String type, Long problemId) {
-        if (type != null) {
-            validateType(type);
-        }
+        PostType filter = type == null ? null : PostType.parse(type);
         if (page < 0 || size < 1 || size > 100) {
             throw new CorteException(GlobalErrorCode.INVALID_INPUT);
         }
-        Page<PostRepository.Summary> posts = postRepository.findSummaries(type, problemId,
+        Page<PostRepository.Summary> posts = postRepository.findSummaries(filter, filter == PostType.GENERAL, problemId,
             PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
         return new PostPageResponse(posts.getContent().stream()
             .map(post -> new PostPageResponse.Summary(post.getId(), post.getTitle(),
-                post.getAuthorNickname(), post.getPostType(), post.getProblemId(), post.getCreatedAt())).toList(),
+                post.getAuthorNickname(), PostType.orGeneral(post.getPostType()).getValue(),
+                post.getProblemId(), post.getCreatedAt())).toList(),
             posts.getNumber(), posts.getSize(), posts.getTotalElements(), posts.getTotalPages());
     }
 

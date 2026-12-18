@@ -25,6 +25,6 @@ public class CreatePostRequest {
     private Long problemId;
 
     public CreatePostRequest(String title, String content) {
-        this(title, content, "general", null);
+        this(title, content, null, null);
     }
 }
